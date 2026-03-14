@@ -1,0 +1,309 @@
+"""
+API Testing Guide for LogyShip Location Tracking
+Example requests for all tracking endpoints
+"""
+
+# ============================================================
+# 1. AUTHENTICATION - Get JWT Token
+# ============================================================
+
+# Login to get JWT token
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@logyship.com",
+  "password": "admin123"
+}
+
+# Response:
+{
+  "message": "Login successful",
+  "user": {
+    "id": "user-uuid",
+    "email": "admin@logyship.com",
+    "role": "admin"
+  },
+  "access_token": "eyJ0eXAiOiJKV1QiLCJhbGc..."
+}
+
+# Use token in subsequent requests:
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGc...
+
+
+# ============================================================
+# 2. TRUCK LOCATION TRACKING
+# ============================================================
+
+# Update truck location (FROM GPS DEVICE)
+POST http://localhost:5000/api/tracking/trucks/<truck_id>/location/update
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+
+{
+  "latitude": 40.7128,
+  "longitude": -74.0060,
+  "speed_kmh": 65.5,
+  "bearing_degrees": 180,
+  "accuracy_meters": 5.2,
+  "altitude_meters": 10.5,
+  "gps_source": "gps",
+  "shipment_id": "shipment-uuid"
+}
+
+
+# Get current truck location
+GET http://localhost:5000/api/tracking/trucks/<truck_id>/location
+Authorization: Bearer <TOKEN>
+
+
+# Get truck location history (last 24 hours)
+GET http://localhost:5000/api/tracking/trucks/<truck_id>/location/history?hours=24&limit=100
+Authorization: Bearer <TOKEN>
+
+
+# Get distance traveled by truck (last 24 hours)
+GET http://localhost:5000/api/tracking/trucks/<truck_id>/distance-traveled?hours=24
+Authorization: Bearer <TOKEN>
+
+
+# ============================================================
+# 3. DOCK LOCATION MANAGEMENT
+# ============================================================
+
+# Get dock location
+GET http://localhost:5000/api/tracking/docks/<dock_id>/location
+Authorization: Bearer <TOKEN>
+
+
+# Update dock location (MANAGER ONLY)
+PUT http://localhost:5000/api/tracking/docks/<dock_id>/location
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+
+{
+  "latitude": 40.8128,
+  "longitude": -73.9060,
+  "accuracy_meters": 2.0
+}
+
+
+# ============================================================
+# 4. GEOFENCE MANAGEMENT
+# ============================================================
+
+# Get all active geofences
+GET http://localhost:5000/api/tracking/geofences
+Authorization: Bearer <TOKEN>
+
+
+# Get geofences by type
+GET http://localhost:5000/api/tracking/geofences?type=dock
+Authorization: Bearer <TOKEN>
+
+
+# Create new geofence (MANAGER ONLY)
+POST http://localhost:5000/api/tracking/geofences
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+
+{
+  "name": "Downtown Warehouse Zone",
+  "description": "Main warehouse delivery zone",
+  "latitude": 40.7128,
+  "longitude": -74.0060,
+  "radius_meters": 500,
+  "zone_type": "warehouse",
+  "send_alert_on_entry": true,
+  "send_alert_on_exit": true
+}
+
+
+# Delete geofence (MANAGER ONLY)
+DELETE http://localhost:5000/api/tracking/geofences/<geofence_id>
+Authorization: Bearer <TOKEN>
+
+
+# ============================================================
+# 5. LOCATION ALERTS
+# ============================================================
+
+# Get active alerts
+GET http://localhost:5000/api/tracking/alerts?status=active
+Authorization: Bearer <TOKEN>
+
+
+# Get alerts by type
+GET http://localhost:5000/api/tracking/alerts?type=geofence_entry
+Authorization: Bearer <TOKEN>
+
+
+# Get recent alerts (limit results)
+GET http://localhost:5000/api/tracking/alerts?limit=50
+Authorization: Bearer <TOKEN>
+
+
+# Acknowledge alert
+POST http://localhost:5000/api/tracking/alerts/<alert_id>/acknowledge
+Authorization: Bearer <TOKEN>
+
+
+# Resolve alert
+POST http://localhost:5000/api/tracking/alerts/<alert_id>/resolve
+Authorization: Bearer <TOKEN>
+
+
+# ============================================================
+# 6. ROUTE OPTIMIZATION
+# ============================================================
+
+# Create optimized route
+POST http://localhost:5000/api/tracking/routes
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+
+{
+  "shipment_id": "shipment-uuid",
+  "truck_id": "truck-uuid",
+  "waypoints": [
+    {"lat": 40.7128, "lon": -74.0060},
+    {"lat": 40.7138, "lon": -74.0070},
+    {"lat": 40.7148, "lon": -74.0080}
+  ],
+  "estimated_duration_minutes": 180,
+  "planned_start": "2026-02-21T10:00:00",
+  "planned_end": "2026-02-21T13:00:00"
+}
+
+
+# Get route details
+GET http://localhost:5000/api/tracking/routes/<route_id>
+Authorization: Bearer <TOKEN>
+
+
+# Check if truck is deviating from route
+POST http://localhost:5000/api/tracking/routes/<route_id>/check-deviation
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+
+{
+  "latitude": 40.7200,
+  "longitude": -74.0100,
+  "max_deviation_meters": 2000
+}
+
+
+# ============================================================
+# 7. UTILITY ENDPOINTS
+# ============================================================
+
+# Calculate distance between two points
+POST http://localhost:5000/api/tracking/distance/calculate
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+
+{
+  "lat1": 40.7128,
+  "lon1": -74.0060,
+  "lat2": 34.0522,
+  "lon2": -118.2437
+}
+
+# Response:
+{
+  "distance_km": 3935.75,
+  "distance_meters": 3935750.0,
+  "distance_miles": 2445.14
+}
+
+
+# ============================================================
+# USEFUL CURL EXAMPLES
+# ============================================================
+
+# 1. Login and save token
+curl -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@logyship.com","password":"admin123"}' \
+  | jq '.access_token' -r > token.txt
+
+# 2. Use saved token
+TOKEN=$(cat token.txt)
+curl -H "Authorization: Bearer $TOKEN" \
+  http://localhost:5000/api/tracking/trucks/TRUCK_ID/location
+
+# 3. Update truck location
+TOKEN=$(cat token.txt)
+curl -X POST http://localhost:5000/api/tracking/trucks/TRUCK_ID/location/update \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "latitude": 40.7128,
+    "longitude": -74.0060,
+    "speed_kmh": 65.5
+  }'
+
+
+# ============================================================
+# ERROR RESPONSES
+# ============================================================
+
+# 400 Bad Request
+{
+  "error": "latitude and longitude are required"
+}
+
+# 403 Forbidden
+{
+  "error": "Manager access required"
+}
+
+# 404 Not Found
+{
+  "error": "Truck not found"
+}
+
+# 401 Unauthorized
+{
+  "error": "Unauthorized access"
+}
+
+
+# ============================================================
+# DATABASE QUERIES (Testing)
+# ============================================================
+
+# View location history in Python
+python << 'EOF'
+from app import app, db
+from models.location_tracking import LocationHistory
+
+with app.app_context():
+    locations = LocationHistory.query.all()
+    for loc in locations:
+        print(f"{loc.entity_type}:{loc.entity_id} at ({loc.latitude}, {loc.longitude})")
+EOF
+
+
+# View geofences
+python << 'EOF'
+from app import app, db
+from models.location_tracking import Geofence
+
+with app.app_context():
+    geofences = Geofence.query.filter_by(is_active=True).all()
+    for gf in geofences:
+        print(f"{gf.name}: {gf.radius_meters}m radius")
+EOF
+
+
+# View alerts
+python << 'EOF'
+from app import app, db
+from models.location_tracking import LocationAlert
+
+with app.app_context():
+    alerts = LocationAlert.query.filter_by(status='active').all()
+    for alert in alerts:
+        print(f"[{alert.alert_type}] {alert.title} - {alert.severity}")
+EOF

@@ -1,0 +1,370 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Foundation (The Canvas) */
+    --background: 136 50% 98%;
+    /* Tinted off-white */
+    --foreground: 210 29% 16%;
+    /* Slate Gray Text */
+
+    --card: 0 0% 100%;
+    /* #FFFFFF */
+    --card-foreground: 210 29% 16%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 29% 16%;
+
+    /* Primary Accent (The Action Color) */
+    --primary: 137 41% 31%;
+    /* Dark Green #2E6F40 */
+    --primary-foreground: 136 100% 98%;
+
+    /* Secondary Accent (The Friendly Touch) */
+    --secondary: 137 37% 57%;
+    /* Medium Green #68BA7F */
+    --secondary-foreground: 136 100% 98%;
+
+    --muted: 136 50% 96%;
+    /* Very Light Mint */
+    --muted-foreground: 214 19% 45%;
+    /* Medium Gray */
+
+    --accent: 137 41% 31%;
+    --accent-foreground: 136 100% 98%;
+
+    /* Statuses */
+    --destructive: 0 46% 57%;
+    /* Dusty Rose #C85C5C */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 213 27% 93%;
+    --input: 213 27% 93%;
+    --ring: 137 41% 31%;
+    --radius: 0.5rem;
+    /* Softer, smaller radius for a cleaner enterprise look */
+
+    /* Custom Logy Colors */
+    --logy-navy: 212 33% 15%;
+    /* Standard Deep Navy for Admin Sidebar */
+    --logy-blue: 221 83% 53%;
+    /* Standard Blue */
+    --logy-cyan: 189 71% 43%;
+    /* Standard Cyan */
+    --logy-orange: 24 98% 50%;
+    /* Standard Orange */
+    --logy-green: 142 71% 45%;
+    /* Standard Green */
+    --logy-red: 0 84% 60%;
+    /* Standard Red */
+    --logy-yellow: 45 93% 47%;
+    /* Standard Yellow */
+    --logy-purple: 262 83% 58%;
+    /* Standard Purple */
+    --logy-gray: 215 16% 47%;
+    /* Standard Slate/Gray */
+    --logy-light: 210 40% 96%;
+    /* Standard Light Gray */
+
+    /* Admin Sidebar (Dark Distinction) */
+    --sidebar-background: 212 33% 15%;
+    /* Deep Navy */
+    --sidebar-foreground: 136 100% 91%;
+    /* Light Mint text #CFFFDC */
+    --sidebar-primary: 137 41% 31%;
+    /* Dark Green */
+    --sidebar-primary-foreground: 136 100% 98%;
+    --sidebar-accent: 215 25% 20%;
+    /* Slightly lighter navy for hover state */
+    --sidebar-accent-foreground: 136 100% 98%;
+    --sidebar-border: 215 25% 20%;
+    --sidebar-ring: 137 41% 31%;
+  }
+
+  /* Dark mode mappings if user toggles OS */
+  .dark {
+    --background: 212 33% 10%;
+    --foreground: 210 33% 98%;
+    --card: 212 33% 13%;
+    --card-foreground: 210 33% 98%;
+    --popover: 212 33% 13%;
+    --popover-foreground: 210 33% 98%;
+    --primary: 137 37% 57%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 137 41% 31%;
+    --secondary-foreground: 212 33% 10%;
+    --muted: 212 33% 18%;
+    --muted-foreground: 214 19% 65%;
+    --accent: 137 37% 57%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 46% 57%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 212 33% 20%;
+    --input: 212 33% 20%;
+    --ring: 137 37% 57%;
+
+    --sidebar-background: 212 33% 10%;
+    --sidebar-foreground: 210 33% 98%;
+    --sidebar-primary: 137 37% 57%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 212 33% 18%;
+    --sidebar-accent-foreground: 210 33% 98%;
+    --sidebar-border: 212 33% 20%;
+    --sidebar-ring: 137 37% 57%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Poppins', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+
+  /* Glassmorphism Effect */
+  .glass {
+    @apply bg-white/80 backdrop-blur-xl border border-white/20;
+  }
+
+  .glass-dark {
+    @apply bg-black/40 backdrop-blur-xl border border-white/10;
+  }
+
+  /* Gradient Text (Softer variations for minimal look) */
+  .gradient-text {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-[hsl(var(--logy-navy))] to-[hsl(var(--logy-blue))];
+  }
+
+  /* Gradient Backgrounds */
+  .gradient-primary {
+    @apply bg-primary;
+    /* Switched to solid primary for cleaner look */
+  }
+
+  .gradient-secondary {
+    @apply bg-secondary text-secondary-foreground;
+  }
+
+  .gradient-dark {
+    @apply bg-[hsl(var(--logy-navy))] text-[hsl(var(--sidebar-foreground))];
+  }
+
+  /* Card Hover Effect */
+  .card-hover {
+    @apply transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl;
+  }
+
+  /* Button Animations */
+  .btn-shine {
+    @apply relative overflow-hidden;
+  }
+
+  .btn-shine::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent;
+    animation: shine 2s infinite;
+  }
+
+  @keyframes shine {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  /* Pulse Animation */
+  .pulse-ring {
+    @apply relative;
+  }
+
+  .pulse-ring::before {
+    content: '';
+    @apply absolute inset-0 rounded-full bg-current opacity-30;
+    animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  }
+
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.8);
+      opacity: 0.8;
+    }
+
+    100% {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+
+  /* Floating Animation */
+  .float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+
+  /* Slide Up Animation */
+  .slide-up {
+    animation: slideUp 0.6s ease-out forwards;
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Fade In Animation */
+  .fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Scale In Animation */
+  .scale-in {
+    animation: scaleIn 0.4s ease-out forwards;
+  }
+
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* Status Badges */
+  .status-badge {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border border-transparent;
+  }
+
+  .status-pending {
+    @apply bg-[hsl(var(--logy-yellow))] text-white;
+  }
+
+  .status-active {
+    @apply bg-[hsl(var(--logy-green))] text-white;
+  }
+
+  .status-completed {
+    @apply bg-[hsl(var(--logy-blue))] text-white;
+  }
+
+  .status-delayed {
+    @apply bg-[hsl(var(--logy-red))] text-white;
+  }
+
+  /* Scrollbar Styling */
+  .custom-scrollbar::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-muted rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30 rounded-full hover:bg-muted-foreground/50;
+  }
+
+  /* Grid Pattern Background */
+  .grid-pattern {
+    background-image:
+      linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* Dot Pattern Background */
+  .dot-pattern {
+    background-image: radial-gradient(rgba(59, 130, 246, 0.15) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+}
+
+@layer utilities {
+
+  /* Animation Delays */
+  .animation-delay-100 {
+    animation-delay: 100ms;
+  }
+
+  .animation-delay-200 {
+    animation-delay: 200ms;
+  }
+
+  .animation-delay-300 {
+    animation-delay: 300ms;
+  }
+
+  .animation-delay-400 {
+    animation-delay: 400ms;
+  }
+
+  .animation-delay-500 {
+    animation-delay: 500ms;
+  }
+
+  /* Text Shadows */
+  .text-shadow-sm {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  .text-shadow {
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  .text-shadow-lg {
+    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  }
+}
