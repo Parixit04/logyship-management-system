@@ -40,7 +40,7 @@ def create_warehouse():
     user_id = get_jwt_identity()
     user = User.query.get(user_id)
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     required = ['name', 'location', 'capacity_sqft']
     for req in required:
         if not data.get(req):
@@ -51,10 +51,15 @@ def create_warehouse():
     # managers auto-approve it if they create it directly.
     status = 'approved' if user.is_manager() else 'pending'
 
+    try:
+        capacity_sqft = float(data['capacity_sqft'])
+    except (TypeError, ValueError):
+        return jsonify({'error': 'capacity_sqft must be a valid number'}), 400
+
     warehouse = Warehouse(
         name=data['name'],
         location=data['location'],
-        capacity_sqft=float(data['capacity_sqft']),
+        capacity_sqft=capacity_sqft,
         manager_id=data.get('manager_id', user_id),
         status=status,
         contact_phone=data.get('contact_phone'),

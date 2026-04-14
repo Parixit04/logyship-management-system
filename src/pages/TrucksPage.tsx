@@ -189,11 +189,11 @@ export default function TrucksPage() {
     setActionLoading(true);
     try {
       // The backend expects `next_maintenance_due`
-      await fetch(`http://127.0.0.1:5000/api/trucks/${selectedTruck.id}/maintenance`, {
+      await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/trucks/${selectedTruck.id}/maintenance`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('logyship_token') || ''}`
         },
         body: JSON.stringify({ next_maintenance_due: new Date(maintenanceDate).toISOString() })
       });

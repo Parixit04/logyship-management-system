@@ -57,7 +57,7 @@ def create_truck():
     if user.role not in ['admin', 'manager', 'driver']:
         return jsonify({'error': 'Admin, manager, or driver access required'}), 403
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Validation
     required_fields = ['truck_number', 'license_plate']
@@ -71,6 +71,13 @@ def create_truck():
     if Truck.query.filter_by(license_plate=data['license_plate']).first():
         return jsonify({'error': 'License plate already exists'}), 409
     
+    try:
+        registration_expiry = datetime.fromisoformat(data['registration_expiry']).date() if data.get('registration_expiry') else None
+        insurance_expiry = datetime.fromisoformat(data['insurance_expiry']).date() if data.get('insurance_expiry') else None
+        inspection_due = datetime.fromisoformat(data['inspection_due']).date() if data.get('inspection_due') else None
+    except ValueError:
+        return jsonify({'error': 'Invalid date format on expiration or inspection fields'}), 400
+
     truck = Truck(
         truck_number=data['truck_number'],
         license_plate=data['license_plate'],
@@ -84,9 +91,9 @@ def create_truck():
         length_m=data.get('length_m', 13.5),
         gps_device_id=data.get('gps_device_id'),
         status=data.get('status', 'available'),
-        registration_expiry=datetime.fromisoformat(data['registration_expiry']).date() if data.get('registration_expiry') else None,
-        insurance_expiry=datetime.fromisoformat(data['insurance_expiry']).date() if data.get('insurance_expiry') else None,
-        inspection_due=datetime.fromisoformat(data['inspection_due']).date() if data.get('inspection_due') else None,
+        registration_expiry=registration_expiry,
+        insurance_expiry=insurance_expiry,
+        inspection_due=inspection_due,
         tracking_enabled=data.get('tracking_enabled', True),
         mileage_km=data.get('mileage_km', 0)
     )
@@ -120,7 +127,7 @@ def update_truck(truck_id):
     if not truck:
         return jsonify({'error': 'Truck not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Update fields
     updatable_fields = [
@@ -151,7 +158,7 @@ def update_location(truck_id):
     if not truck:
         return jsonify({'error': 'Truck not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     if 'latitude' not in data or 'longitude' not in data:
         return jsonify({'error': 'latitude and longitude are required'}), 400
@@ -180,7 +187,7 @@ def assign_driver(truck_id):
     if not truck:
         return jsonify({'error': 'Truck not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     driver_id = data.get('driver_id')
     
     if not driver_id:
@@ -240,7 +247,7 @@ def schedule_maintenance(truck_id):
     if not truck:
         return jsonify({'error': 'Truck not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     if not data.get('next_maintenance_due'):
         return jsonify({'error': 'next_maintenance_due is required'}), 400
@@ -273,7 +280,7 @@ def update_mileage(truck_id):
     if not truck:
         return jsonify({'error': 'Truck not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     if 'mileage_km' not in data:
         return jsonify({'error': 'mileage_km is required'}), 400
@@ -301,7 +308,7 @@ def update_truck_status(truck_id):
     if not truck:
         return jsonify({'error': 'Truck not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     new_status = data.get('status')
     
     valid_statuses = ['available', 'in_use', 'maintenance', 'out_of_service']
@@ -331,7 +338,7 @@ def update_tracking(truck_id):
     if not truck:
         return jsonify({'error': 'Truck not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     if 'tracking_enabled' not in data:
         return jsonify({'error': 'tracking_enabled is required'}), 400
@@ -356,7 +363,7 @@ def update_truck_location(truck_id):
     if not truck.tracking_enabled:
         return jsonify({'error': 'Tracking is disabled for this truck'}), 403
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     required_fields = ['latitude', 'longitude']
     for field in required_fields:

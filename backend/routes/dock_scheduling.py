@@ -112,7 +112,7 @@ def book_dock_slot(dock_id):
     user_id = get_jwt_identity()
     user = User.query.get(user_id)
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Verify dock exists
     dock = Dock.query.get(dock_id)
@@ -218,11 +218,19 @@ def create_dock_schedule(dock_id):
     if not dock:
         return jsonify({'error': 'Dock not found'}), 404
     
-    data = request.get_json()
-    
+    data = request.get_json(silent=True) or {}
+
+    if not data.get('scheduled_time'):
+        return jsonify({'error': 'scheduled_time is required'}), 400
+
+    try:
+        scheduled_time = datetime.fromisoformat(data.get('scheduled_time'))
+    except ValueError:
+        return jsonify({'error': 'Invalid scheduled_time format, use ISO 8601'}), 400
+
     schedule = DockSchedule(
         dock_id=dock_id,
-        scheduled_time=datetime.fromisoformat(data.get('scheduled_time')),
+        scheduled_time=scheduled_time,
         slot_duration_mins=data.get('slot_duration_mins', 60),
         available_slots=data.get('available_slots', 1),
         truck_type=data.get('truck_type'),

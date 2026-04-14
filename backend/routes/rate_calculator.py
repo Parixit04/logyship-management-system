@@ -70,7 +70,7 @@ def calculate_rate():
     user_id = get_jwt_identity() if request.headers.get('Authorization') else None
     user = User.query.get(user_id) if user_id else None
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Validate required fields
     required = ['service', 'weight_kg', 'origin_pincode', 'destination_pincode']
@@ -83,10 +83,15 @@ def calculate_rate():
     if user:
         customer_id = user_id if user.role == 'customer' else data.get('customer_id')
 
+    try:
+        weight_value = float(data['weight_kg'])
+    except (TypeError, ValueError):
+        return jsonify({'error': 'weight_kg must be a valid number'}), 400
+
     service, rate_card = get_applicable_rate_card(
         customer_id,
         data['service'].upper(),
-        float(data['weight_kg']),
+        weight_value,
         data['origin_pincode'],
         data['destination_pincode']
     )
@@ -94,7 +99,7 @@ def calculate_rate():
     if not service:
         return jsonify({'error': rate_card}), 404
     
-    weight = float(data['weight_kg'])
+    weight = weight_value
     num_packages = data.get('num_packages', 1)
     
     # Calculate base rate
@@ -203,13 +208,19 @@ def create_rate_card():
     if not user.is_manager():
         return jsonify({'error': 'Only managers can create rate cards'}), 403
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Validate service exists
     service = ShipmentService.query.get(data.get('service_id'))
     if not service:
         return jsonify({'error': 'Service not found'}), 404
     
+    try:
+        effective_from = datetime.fromisoformat(data.get('effective_from'))
+        effective_to = datetime.fromisoformat(data.get('effective_to'))
+    except (TypeError, ValueError):
+        return jsonify({'error': 'effective_from and effective_to must be valid ISO dates'}), 400
+
     rate_card = RateCard(
         customer_id=data.get('customer_id'),
         service_id=data.get('service_id'),
@@ -218,8 +229,8 @@ def create_rate_card():
         rate_per_kg=data.get('rate_per_kg'),
         minimum_charge=data.get('minimum_charge'),
         zone=data.get('zone', 'NATIONAL'),
-        effective_from=datetime.fromisoformat(data.get('effective_from')),
-        effective_to=datetime.fromisoformat(data.get('effective_to'))
+        effective_from=effective_from,
+        effective_to=effective_to
     )
     
     db.session.add(rate_card)

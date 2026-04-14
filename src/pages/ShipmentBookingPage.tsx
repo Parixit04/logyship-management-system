@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { shipmentsAPI, trucksAPI } from '../services/api';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
+import { validateText, validateWeight, validateQuantity, type ValidationErrors } from '@/utils/validators';
 
 interface Quote {
   service: string;
@@ -39,6 +40,7 @@ const ShipmentBookingPage: React.FC = () => {
   const [showStates, setShowStates] = useState<'pickup' | 'delivery' | null>(null);
   const [availableTrucks, setAvailableTrucks] = useState<any[]>([]);
   const [selectedTruckId, setSelectedTruckId] = useState<string>('');
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -92,51 +94,129 @@ const ShipmentBookingPage: React.FC = () => {
   };
 
   const handleContinue = async () => {
+    const errors: ValidationErrors = {};
+    
     if (activeStep === 1) {
       // Validate pickup
-      if (!pickup.address || !pickup.city || !pickup.state || !pickup.pincode) {
-        alert('Please fill all pickup details');
-        return;
+      if (!pickup.address.trim()) {
+        errors.pickup_address = 'Pickup address is required';
+      } else {
+        const addressResult = validateText(pickup.address, 'Pickup Address', true, 5, 400);
+        if (!addressResult.isValid) {
+          errors.pickup_address = addressResult.error;
+        }
       }
-      setActiveStep(2);
+      
+      if (!pickup.city.trim()) {
+        errors.pickup_city = 'Pickup city is required';
+      } else {
+        const cityResult = validateText(pickup.city, 'Pickup City', true, 2, 100);
+        if (!cityResult.isValid) {
+          errors.pickup_city = cityResult.error;
+        }
+      }
+      
+      if (!pickup.state) {
+        errors.pickup_state = 'Pickup state is required';
+      }
+      
+      if (!pickup.pincode.trim()) {
+        errors.pickup_pincode = 'Pickup pincode is required';
+      } else if (!/^\d{6}$/.test(pickup.pincode)) {
+        errors.pickup_pincode = 'Pincode must be 6 digits';
+      }
+      
+      if (Object.keys(errors).length === 0) {
+        setActiveStep(2);
+      }
     } else if (activeStep === 2) {
       // Validate delivery
-      if (!delivery.address || !delivery.city || !delivery.state || !delivery.pincode) {
-        alert('Please fill all delivery details');
-        return;
+      if (!delivery.address.trim()) {
+        errors.delivery_address = 'Delivery address is required';
+      } else {
+        const addressResult = validateText(delivery.address, 'Delivery Address', true, 5, 400);
+        if (!addressResult.isValid) {
+          errors.delivery_address = addressResult.error;
+        }
       }
-      setActiveStep(3);
+      
+      if (!delivery.city.trim()) {
+        errors.delivery_city = 'Delivery city is required';
+      } else {
+        const cityResult = validateText(delivery.city, 'Delivery City', true, 2, 100);
+        if (!cityResult.isValid) {
+          errors.delivery_city = cityResult.error;
+        }
+      }
+      
+      if (!delivery.state) {
+        errors.delivery_state = 'Delivery state is required';
+      }
+      
+      if (!delivery.pincode.trim()) {
+        errors.delivery_pincode = 'Delivery pincode is required';
+      } else if (!/^\d{6}$/.test(delivery.pincode)) {
+        errors.delivery_pincode = 'Pincode must be 6 digits';
+      }
+      
+      if (Object.keys(errors).length === 0) {
+        setActiveStep(3);
+      }
     } else if (activeStep === 3) {
       // Validate item
-      if (!item.description || item.weight <= 0) {
-        alert('Please fill item details');
-        return;
+      if (!item.description.trim()) {
+        errors.item_description = 'Item description is required';
+      } else {
+        const descResult = validateText(item.description, 'Item Description', true, 2, 100);
+        if (!descResult.isValid) {
+          errors.item_description = descResult.error;
+        }
       }
-      getShippingQuotes();
-      setActiveStep(4);
+      
+      const weightResult = validateWeight(item.weight);
+      if (!weightResult.isValid) {
+        errors.item_weight = weightResult.error;
+      }
+      
+      const quantityResult = validateQuantity(item.quantity, 'Item Quantity');
+      if (!quantityResult.isValid) {
+        errors.item_quantity = quantityResult.error;
+      }
+      
+      if (Object.keys(errors).length === 0) {
+        getShippingQuotes();
+        setActiveStep(4);
+      }
     } else if (activeStep === 4) {
       // Confirm booking
       if (!selectedService) {
-        alert('Please select a service');
-        return;
+        errors.selected_service = 'Please select a service';
       }
-      try {
-        await shipmentsAPI.create({
-          origin: pickup.city,
-          destination: delivery.city,
-          origin_address: `${pickup.address}, ${pickup.state} - ${pickup.pincode}`,
-          destination_address: `${delivery.address}, ${delivery.state} - ${delivery.pincode}`,
-          cargo_type: item.description,
-          weight_kg: item.weight,
-          packages_count: item.quantity,
-          truck_id: selectedTruckId || undefined,
-        });
-        alert('Booking confirmed!');
-        navigate('/customer');
-      } catch (error: any) {
-        alert(error.message || 'Failed to create booking');
+      
+      if (Object.keys(errors).length === 0) {
+        try {
+          await shipmentsAPI.create({
+            origin: pickup.city,
+            destination: delivery.city,
+            origin_address: `${pickup.address}, ${pickup.state} - ${pickup.pincode}`,
+            destination_address: `${delivery.address}, ${delivery.state} - ${delivery.pincode}`,
+            cargo_type: item.description,
+            weight_kg: item.weight,
+            packages_count: item.quantity,
+            truck_id: selectedTruckId || undefined,
+          });
+          alert('Booking confirmed!');
+          navigate('/customer');
+        } catch (error: any) {
+          const validationMessage = error?.details && typeof error.details === 'object'
+            ? Object.values(error.details).join('\n')
+            : '';
+          alert(validationMessage || error.message || 'Failed to create booking');
+        }
       }
     }
+    
+    setValidationErrors(errors);
   };
 
   const StateSelector = ({ type }: { type: 'pickup' | 'delivery' }) => {
@@ -161,6 +241,10 @@ const ShipmentBookingPage: React.FC = () => {
                 onClick={() => {
                   setData({ ...data, state });
                   setShowStates(null);
+                  const errorKey = type === 'pickup' ? 'pickup_state' : 'delivery_state';
+                  if (validationErrors[errorKey]) {
+                    setValidationErrors(prev => ({ ...prev, [errorKey]: '' }));
+                  }
                 }}
                 className="w-full text-left px-4 py-2 hover:bg-blue-50 text-gray-700"
               >
@@ -231,11 +315,21 @@ const ShipmentBookingPage: React.FC = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Address</label>
                       <textarea
                         value={pickup.address}
-                        onChange={e => setPickup({ ...pickup, address: e.target.value })}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent"
+                        onChange={e => {
+                          setPickup({ ...pickup, address: e.target.value });
+                          if (validationErrors.pickup_address) {
+                            setValidationErrors(prev => ({ ...prev, pickup_address: '' }));
+                          }
+                        }}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent ${
+                          validationErrors.pickup_address ? 'border-red-500' : 'border-gray-300'
+                        }`}
                         placeholder="Enter complete pickup address"
                         rows={3}
                       />
+                      {validationErrors.pickup_address && (
+                        <p className="mt-1 text-sm text-red-600">{validationErrors.pickup_address}</p>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -243,26 +337,49 @@ const ShipmentBookingPage: React.FC = () => {
                         <input
                           type="text"
                           value={pickup.city}
-                          onChange={e => setPickup({ ...pickup, city: e.target.value })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent"
+                          onChange={e => {
+                            setPickup({ ...pickup, city: e.target.value });
+                            if (validationErrors.pickup_city) {
+                              setValidationErrors(prev => ({ ...prev, pickup_city: '' }));
+                            }
+                          }}
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent ${
+                            validationErrors.pickup_city ? 'border-red-500' : 'border-gray-300'
+                          }`}
                           placeholder="City name"
                         />
+                        {validationErrors.pickup_city && (
+                          <p className="mt-1 text-sm text-red-600">{validationErrors.pickup_city}</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Pincode</label>
                         <input
                           type="text"
                           value={pickup.pincode}
-                          onChange={e => setPickup({ ...pickup, pincode: e.target.value })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent"
+                          onChange={e => {
+                            setPickup({ ...pickup, pincode: e.target.value });
+                            if (validationErrors.pickup_pincode) {
+                              setValidationErrors(prev => ({ ...prev, pickup_pincode: '' }));
+                            }
+                          }}
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent ${
+                            validationErrors.pickup_pincode ? 'border-red-500' : 'border-gray-300'
+                          }`}
                           placeholder="6-digit pincode"
                           maxLength={6}
                         />
+                        {validationErrors.pickup_pincode && (
+                          <p className="mt-1 text-sm text-red-600">{validationErrors.pickup_pincode}</p>
+                        )}
                       </div>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">State</label>
                       <StateSelector type="pickup" />
+                      {validationErrors.pickup_state && (
+                        <p className="mt-1 text-sm text-red-600">{validationErrors.pickup_state}</p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -280,11 +397,21 @@ const ShipmentBookingPage: React.FC = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Address</label>
                       <textarea
                         value={delivery.address}
-                        onChange={e => setDelivery({ ...delivery, address: e.target.value })}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent"
+                        onChange={e => {
+                          setDelivery({ ...delivery, address: e.target.value });
+                          if (validationErrors.delivery_address) {
+                            setValidationErrors(prev => ({ ...prev, delivery_address: '' }));
+                          }
+                        }}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent ${
+                          validationErrors.delivery_address ? 'border-red-500' : 'border-gray-300'
+                        }`}
                         placeholder="Enter complete delivery address"
                         rows={3}
                       />
+                      {validationErrors.delivery_address && (
+                        <p className="mt-1 text-sm text-red-600">{validationErrors.delivery_address}</p>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -292,26 +419,49 @@ const ShipmentBookingPage: React.FC = () => {
                         <input
                           type="text"
                           value={delivery.city}
-                          onChange={e => setDelivery({ ...delivery, city: e.target.value })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent"
+                          onChange={e => {
+                            setDelivery({ ...delivery, city: e.target.value });
+                            if (validationErrors.delivery_city) {
+                              setValidationErrors(prev => ({ ...prev, delivery_city: '' }));
+                            }
+                          }}
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent ${
+                            validationErrors.delivery_city ? 'border-red-500' : 'border-gray-300'
+                          }`}
                           placeholder="City name"
                         />
+                        {validationErrors.delivery_city && (
+                          <p className="mt-1 text-sm text-red-600">{validationErrors.delivery_city}</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Pincode</label>
                         <input
                           type="text"
                           value={delivery.pincode}
-                          onChange={e => setDelivery({ ...delivery, pincode: e.target.value })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent"
+                          onChange={e => {
+                            setDelivery({ ...delivery, pincode: e.target.value });
+                            if (validationErrors.delivery_pincode) {
+                              setValidationErrors(prev => ({ ...prev, delivery_pincode: '' }));
+                            }
+                          }}
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent ${
+                            validationErrors.delivery_pincode ? 'border-red-500' : 'border-gray-300'
+                          }`}
                           placeholder="6-digit pincode"
                           maxLength={6}
                         />
+                        {validationErrors.delivery_pincode && (
+                          <p className="mt-1 text-sm text-red-600">{validationErrors.delivery_pincode}</p>
+                        )}
                       </div>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">State</label>
                       <StateSelector type="delivery" />
+                      {validationErrors.delivery_state && (
+                        <p className="mt-1 text-sm text-red-600">{validationErrors.delivery_state}</p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -330,10 +480,20 @@ const ShipmentBookingPage: React.FC = () => {
                       <input
                         type="text"
                         value={item.description}
-                        onChange={e => setItem({ ...item, description: e.target.value })}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent"
+                        onChange={e => {
+                          setItem({ ...item, description: e.target.value });
+                          if (validationErrors.item_description) {
+                            setValidationErrors(prev => ({ ...prev, item_description: '' }));
+                          }
+                        }}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent ${
+                          validationErrors.item_description ? 'border-red-500' : 'border-gray-300'
+                        }`}
                         placeholder="e.g., Electronics, Clothing, etc."
                       />
+                      {validationErrors.item_description && (
+                        <p className="mt-1 text-sm text-red-600">{validationErrors.item_description}</p>
+                      )}
                     </div>
                     <div className="grid grid-cols-3 gap-4">
                       <div>
@@ -341,21 +501,41 @@ const ShipmentBookingPage: React.FC = () => {
                         <input
                           type="number"
                           value={item.weight}
-                          onChange={e => setItem({ ...item, weight: parseFloat(e.target.value) || 0 })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent"
+                          onChange={e => {
+                            setItem({ ...item, weight: parseFloat(e.target.value) || 0 });
+                            if (validationErrors.item_weight) {
+                              setValidationErrors(prev => ({ ...prev, item_weight: '' }));
+                            }
+                          }}
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent ${
+                            validationErrors.item_weight ? 'border-red-500' : 'border-gray-300'
+                          }`}
                           min="0.1"
                           step="0.1"
                         />
+                        {validationErrors.item_weight && (
+                          <p className="mt-1 text-sm text-red-600">{validationErrors.item_weight}</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Quantity</label>
                         <input
                           type="number"
                           value={item.quantity}
-                          onChange={e => setItem({ ...item, quantity: parseInt(e.target.value) || 1 })}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent"
+                          onChange={e => {
+                            setItem({ ...item, quantity: parseInt(e.target.value) || 1 });
+                            if (validationErrors.item_quantity) {
+                              setValidationErrors(prev => ({ ...prev, item_quantity: '' }));
+                            }
+                          }}
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-logy-blue focus:border-transparent ${
+                            validationErrors.item_quantity ? 'border-red-500' : 'border-gray-300'
+                          }`}
                           min="1"
                         />
+                        {validationErrors.item_quantity && (
+                          <p className="mt-1 text-sm text-red-600">{validationErrors.item_quantity}</p>
+                        )}
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Value (₹)</label>
@@ -387,7 +567,12 @@ const ShipmentBookingPage: React.FC = () => {
                       {quotes.map((quote, idx) => (
                         <div
                           key={idx}
-                          onClick={() => setSelectedService(quote.service)}
+                          onClick={() => {
+                            setSelectedService(quote.service);
+                            if (validationErrors.selected_service) {
+                              setValidationErrors(prev => ({ ...prev, selected_service: '' }));
+                            }
+                          }}
                           className={`p-4 border-2 rounded-lg cursor-pointer transition ${selectedService === quote.service
                             ? 'border-logy-blue bg-blue-50'
                             : 'border-gray-200 hover:border-blue-300'
@@ -438,6 +623,18 @@ const ShipmentBookingPage: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {/* Validation Errors */}
+            {Object.keys(validationErrors).length > 0 && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+                <h3 className="text-red-800 font-semibold mb-2">Please fix the following errors:</h3>
+                <ul className="list-disc list-inside text-red-700 text-sm">
+                  {Object.values(validationErrors).map((error, idx) => (
+                    <li key={idx}>{error}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Navigation Buttons */}
             <div className="flex justify-between">

@@ -74,7 +74,7 @@ def update_truck_location(truck_id):
     if not truck.tracking_enabled:
         return jsonify({'error': 'Tracking disabled for this truck'}), 403
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Validation
     required_fields = ['latitude', 'longitude']
@@ -82,9 +82,12 @@ def update_truck_location(truck_id):
         if field not in data:
             return jsonify({'error': f'{field} is required'}), 400
     
-    latitude = float(data['latitude'])
-    longitude = float(data['longitude'])
-    
+    try:
+        latitude = float(data['latitude'])
+        longitude = float(data['longitude'])
+    except (TypeError, ValueError):
+        return jsonify({'error': 'latitude and longitude must be valid numbers'}), 400
+
     # Update truck current location
     truck.current_latitude = latitude
     truck.current_longitude = longitude
@@ -220,13 +223,17 @@ def update_dock_location(dock_id):
     if not dock:
         return jsonify({'error': 'Dock not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     if 'latitude' not in data or 'longitude' not in data:
         return jsonify({'error': 'latitude and longitude are required'}), 400
     
-    dock.latitude = float(data['latitude'])
-    dock.longitude = float(data['longitude'])
+    try:
+        dock.latitude = float(data['latitude'])
+        dock.longitude = float(data['longitude'])
+    except (TypeError, ValueError):
+        return jsonify({'error': 'latitude and longitude must be valid numbers'}), 400
+
     dock.location_accuracy_meters = data.get('accuracy_meters')
     dock.location_updated_at = datetime.utcnow()
     
@@ -277,19 +284,26 @@ def create_geofence():
     if not user.is_manager():
         return jsonify({'error': 'Manager access required'}), 403
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     required_fields = ['name', 'latitude', 'longitude', 'radius_meters']
     for field in required_fields:
         if field not in data:
             return jsonify({'error': f'{field} is required'}), 400
     
+    try:
+        latitude = float(data['latitude'])
+        longitude = float(data['longitude'])
+        radius_meters = float(data['radius_meters'])
+    except (TypeError, ValueError):
+        return jsonify({'error': 'latitude, longitude and radius_meters must be valid numbers'}), 400
+
     geofence = Geofence(
         name=data['name'],
         description=data.get('description'),
-        latitude=float(data['latitude']),
-        longitude=float(data['longitude']),
-        radius_meters=float(data['radius_meters']),
+        latitude=latitude,
+        longitude=longitude,
+        radius_meters=radius_meters,
         zone_type=data.get('zone_type', 'general'),
         dock_id=data.get('dock_id'),
         send_alert_on_entry=data.get('send_alert_on_entry', True),
@@ -404,7 +418,7 @@ def create_route():
     if not user.is_manager():
         return jsonify({'error': 'Manager access required'}), 403
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     required_fields = ['shipment_id', 'truck_id']
     for field in required_fields:
@@ -420,13 +434,19 @@ def create_route():
     if not truck:
         return jsonify({'error': 'Truck not found'}), 404
     
+    try:
+        planned_start = datetime.fromisoformat(data['planned_start']) if data.get('planned_start') else None
+        planned_end = datetime.fromisoformat(data['planned_end']) if data.get('planned_end') else None
+    except ValueError:
+        return jsonify({'error': 'planned_start and planned_end must be valid ISO datetimes'}), 400
+
     route = RouteOptimizer.create_route(
         shipment_id=data['shipment_id'],
         truck_id=data['truck_id'],
         waypoints=data.get('waypoints'),
         estimated_duration_minutes=data.get('estimated_duration_minutes'),
-        planned_start=datetime.fromisoformat(data['planned_start']) if data.get('planned_start') else None,
-        planned_end=datetime.fromisoformat(data['planned_end']) if data.get('planned_end') else None
+        planned_start=planned_start,
+        planned_end=planned_end
     )
     
     db.session.commit()
@@ -458,16 +478,22 @@ def check_route_deviation(route_id):
     if not route:
         return jsonify({'error': 'Route not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     if 'latitude' not in data or 'longitude' not in data:
         return jsonify({'error': 'latitude and longitude are required'}), 400
     
     max_deviation = data.get('max_deviation_meters', 2000)
+    try:
+        latitude = float(data['latitude'])
+        longitude = float(data['longitude'])
+    except (TypeError, ValueError):
+        return jsonify({'error': 'latitude and longitude must be valid numbers'}), 400
+
     is_deviated = RouteOptimizer.check_route_deviation(
         route_id,
-        float(data['latitude']),
-        float(data['longitude']),
+        latitude,
+        longitude,
         max_deviation
     )
     
@@ -501,7 +527,7 @@ def check_route_deviation(route_id):
 @jwt_required()
 def calculate_distance():
     """Calculate distance between two points"""
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     required_fields = ['lat1', 'lon1', 'lat2', 'lon2']
     for field in required_fields:

@@ -428,6 +428,81 @@ class NewFeaturesIntegrationTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_invalid_json_payload_returns_400(self):
+        """Test invalid JSON payload returns a 400 response"""
+        token = self._get_auth_token('customer@test.com')
+        response = self.client.post(
+            '/api/pickup/request-pickup',
+            headers={
+                'Authorization': f'Bearer {token}',
+                'Content-Type': 'application/json'
+            },
+            data='{"pickup_address": "456 Main Street", "pickup_city": "New Delhi",'
+        )
 
-if __name__ == '__main__':
-    unittest.main()
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('error', response.get_json())
+
+    def test_rate_calculator_invalid_weight_returns_400(self):
+        """Ensure invalid weight input is rejected by rate calculator"""
+        response = self.client.post(
+            '/api/rate/calculate',
+            json={
+                'service': 'EXPRESS',
+                'weight_kg': 'invalid',
+                'origin_pincode': '110001',
+                'destination_pincode': '560001'
+            }
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('error', response.get_json())
+
+    def test_create_shipment_rejects_numeric_origin(self):
+        """Shipment create should reject numeric-only origin and invalid text fields"""
+        token = self._get_auth_token('customer@test.com')
+        data = {
+            'origin': '123456',
+            'destination': 'Mumbai',
+            'cargo_type': 'EXPRESS',
+            'weight_kg': 15.5,
+            'volume_cbm': 1.2,
+            'packages_count': 1,
+            'origin_address': '100 Main Rd',
+            'destination_address': 'Mehrauli, Delhi',
+        }
+
+        response = self.client.post(
+            '/api/shipments',
+            headers=self._get_headers(token),
+            json=data
+        )
+
+        self.assertEqual(response.status_code, 400)
+        result = response.get_json()
+        self.assertIn('error', result)
+        self.assertIn('errors', result)
+        self.assertIn('origin', result['errors'])
+
+    def test_create_shipment_with_valid_fields_returns_201(self):
+        """Shipment create should accept valid origin/destination and cargo type"""
+        token = self._get_auth_token('customer@test.com')
+        data = {
+            'origin': 'New Delhi',
+            'destination': 'Mumbai',
+            'cargo_type': 'EXPRESS',
+            'weight_kg': 15.5,
+            'volume_cbm': 1.2,
+            'packages_count': 1,
+            'origin_address': '123 Sector 17, New Delhi',
+            'destination_address': '456 Marine Drive, Mumbai',
+        }
+
+        response = self.client.post(
+            '/api/shipments',
+            headers=self._get_headers(token),
+            json=data
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertIn('shipment', response.get_json())

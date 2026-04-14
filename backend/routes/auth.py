@@ -16,7 +16,7 @@ auth_bp = Blueprint('auth', __name__)
 @auth_bp.route('/register', methods=['POST'])
 def register():
     """Register a new user"""
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Validation
     required_fields = ['email', 'password', 'first_name', 'last_name']
@@ -137,7 +137,7 @@ def update_profile():
     if not user:
         return jsonify({'error': 'User not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Update allowed fields
     allowed_fields = ['first_name', 'last_name', 'phone', 'company_name']
@@ -169,7 +169,7 @@ def change_password():
     if not user:
         return jsonify({'error': 'User not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     if not data.get('current_password') or not data.get('new_password'):
         return jsonify({'error': 'Current password and new password are required'}), 400

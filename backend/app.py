@@ -4,6 +4,7 @@ Main Flask Application Entry Point
 """
 
 from flask import Flask, jsonify
+from werkzeug.exceptions import BadRequest
 from extensions import db, jwt, migrate, socketio
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -27,16 +28,13 @@ app.config['JWT_SECRET_KEY'] = os.getenv('JWT_SECRET_KEY', 'logyship-jwt-secret'
 app.config['JWT_ACCESS_TOKEN_EXPIRES'] = 86400  # 24 hours
 
 # Initialize extensions
-# Initialize extensions
 db.init_app(app)
 jwt.init_app(app)
 migrate.init_app(app, db)
-CORS(app, resources={r"/api/*": {"origins": ["http://localhost:5173", "http://localhost:3000"]}}, supports_credentials=True, allow_headers=["Content-Type", "Authorization", "Accept"], methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+CORS_ORIGINS = os.getenv('CORS_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000')
+cors_origins = [origin.strip() for origin in CORS_ORIGINS.split(',') if origin.strip()]
+CORS(app, resources={r"/api/*": {"origins": cors_origins}}, supports_credentials=True, allow_headers=["Content-Type", "Authorization", "Accept", "X-Requested-With"], methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
 socketio.init_app(app)
-
-# Import models
-from models.user import User
-from models.shipment import Shipment
 from models.dock import Dock, DockSchedule
 from models.truck import Truck
 from models.location_tracking import LocationHistory, Geofence, LocationAlert, RouteOptimization
@@ -118,6 +116,11 @@ def api_info():
 @app.errorhandler(404)
 def not_found(error):
     return jsonify({'error': 'Endpoint not found'}), 404
+
+
+@app.errorhandler(BadRequest)
+def bad_request(error):
+    return jsonify({'error': 'Invalid request payload', 'message': str(error)}), 400
 
 
 @app.errorhandler(500)

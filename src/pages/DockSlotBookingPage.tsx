@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, Truck, AlertCircle, CheckCircle, X } from 'lucide-react';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 interface Booking {
   id: string;
   dock_name: string;
@@ -45,7 +47,7 @@ const DockSlotBookingPage: React.FC = () => {
 
   const fetchDocks = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/docks', {
+      const response = await fetch(`${API_URL}/api/docks`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('logyship_token') || ''}`
         }
@@ -59,7 +61,7 @@ const DockSlotBookingPage: React.FC = () => {
 
   const fetchTrucks = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/trucks', {
+      const response = await fetch(`${API_URL}/api/trucks`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('logyship_token') || ''}`
         }
@@ -73,7 +75,7 @@ const DockSlotBookingPage: React.FC = () => {
 
   const fetchBookings = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/docks/my-bookings', {
+      const response = await fetch(`${API_URL}/api/docks/my-bookings`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('logyship_token') || ''}`
         }
@@ -97,7 +99,7 @@ const DockSlotBookingPage: React.FC = () => {
 
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/docks/book-slot', {
+      const response = await fetch(`${API_URL}/api/docks/book-slot`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -150,7 +152,7 @@ const DockSlotBookingPage: React.FC = () => {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return;
 
     try {
-      const response = await fetch(`http://localhost:5000/api/docks/bookings/${bookingId}/cancel`, {
+      const response = await fetch(`${API_URL}/api/docks/bookings/${bookingId}/cancel`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('logyship_token') || ''}`

@@ -26,7 +26,13 @@ async function fetchAPI(endpoint: string, options: RequestInit = {}) {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.error || data.msg || data.message || 'Something went wrong');
+    const error = new Error(data.error || data.msg || data.message || 'Something went wrong') as Error & {
+      details?: unknown;
+      status?: number;
+    };
+    error.details = data.errors;
+    error.status = response.status;
+    throw error;
   }
 
   return data;

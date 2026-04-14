@@ -6,7 +6,7 @@ Tests all functionality with real data
 
 import sys
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from app import app, db
 from models.user import User
 from models.truck import Truck
@@ -145,9 +145,9 @@ def test_truck_creation():
                     'capacity_kg': 25000,
                     'volume_cbm': 80,
                     'length_m': 13.5,
-                    'registration_expiry': (datetime.utcnow() + timedelta(days=365)).date(),
-                    'insurance_expiry': (datetime.utcnow() + timedelta(days=180)).date(),
-                    'inspection_due': (datetime.utcnow() + timedelta(days=90)).date(),
+                    'registration_expiry': (datetime.now(datetime.UTC) + timedelta(days=365)).date(),
+                    'insurance_expiry': (datetime.now(datetime.UTC) + timedelta(days=180)).date(),
+                    'inspection_due': (datetime.now(datetime.UTC) + timedelta(days=90)).date(),
                     'gps_device_id': 'GPS001',
                     'status': 'available',
                     'tracking_enabled': True
@@ -163,9 +163,9 @@ def test_truck_creation():
                     'capacity_kg': 20000,
                     'volume_cbm': 65,
                     'length_m': 13.5,
-                    'registration_expiry': (datetime.utcnow() + timedelta(days=365)).date(),
-                    'insurance_expiry': (datetime.utcnow() + timedelta(days=180)).date(),
-                    'inspection_due': (datetime.utcnow() + timedelta(days=90)).date(),
+                    'registration_expiry': (datetime.now(datetime.UTC) + timedelta(days=365)).date(),
+                    'insurance_expiry': (datetime.now(datetime.UTC) + timedelta(days=180)).date(),
+                    'inspection_due': (datetime.now(datetime.UTC) + timedelta(days=90)).date(),
                     'gps_device_id': 'GPS002',
                     'status': 'available',
                     'tracking_enabled': True
@@ -217,7 +217,7 @@ def test_dock_creation():
                     'latitude': 40.7128,
                     'longitude': -74.0060,
                     'location_accuracy_meters': 10,
-                    'location_updated_at': datetime.utcnow(),
+                    'location_updated_at': datetime.now(datetime.UTC),
                     'location_notes': 'Main warehouse dock'
                 },
                 {
@@ -234,7 +234,7 @@ def test_dock_creation():
                     'latitude': 40.7150,
                     'longitude': -74.0080,
                     'location_accuracy_meters': 8,
-                    'location_updated_at': datetime.utcnow(),
+                    'location_updated_at': datetime.now(datetime.UTC),
                     'location_notes': 'Cold storage dock'
                 }
             ]
@@ -300,8 +300,8 @@ def test_shipment_creation():
                     'packages_count': 100,
                     'priority': 'normal',
                     'customer_reference': 'CUST-001-2026',
-                    'expected_arrival': datetime.utcnow() + timedelta(days=5),
-                    'expected_departure': datetime.utcnow() + timedelta(hours=2),
+                    'expected_arrival': datetime.now(datetime.UTC) + timedelta(days=5),
+                    'expected_departure': datetime.now(datetime.UTC) + timedelta(hours=2),
                     'customer_id': customer.id,
                     'driver_id': driver.id,
                     'truck_id': trucks[0].id,
@@ -323,8 +323,8 @@ def test_shipment_creation():
                     'packages_count': 200,
                     'priority': 'high',
                     'customer_reference': 'CUST-002-2026',
-                    'expected_arrival': datetime.utcnow() + timedelta(days=3),
-                    'expected_departure': datetime.utcnow() + timedelta(hours=1),
+                    'expected_arrival': datetime.now(datetime.UTC) + timedelta(days=3),
+                    'expected_departure': datetime.now(datetime.UTC) + timedelta(hours=1),
                     'customer_id': customer.id,
                     'driver_id': driver.id,
                     'truck_id': trucks[1].id,
@@ -533,7 +533,7 @@ def main():
     
     manager = next(u for u in users if u.role == 'manager')
     
-    trucks = test_truck_creation(manager)
+    trucks = test_truck_creation()
     if not trucks:
         return False
     
@@ -541,14 +541,14 @@ def main():
     if not docks:
         return False
     
-    shipments = test_shipment_creation(users, trucks, docks)
+    shipments = test_shipment_creation()
     if not shipments:
         return False
     
-    if not test_location_history(trucks):
+    if not test_location_history():
         return False
     
-    if not test_geofence_creation(docks):
+    if not test_geofence_creation():
         return False
     
     if not test_api_endpoints():

@@ -37,16 +37,20 @@ def request_pickup():
     if user.role != 'customer':
         return jsonify({'error': 'Only customers can request pickups'}), 403
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Validate required fields
-    required = ['pickup_address', 'pickup_city', 'pickup_state', 'pickup_pincode']
+    required = ['pickup_address', 'pickup_city', 'pickup_state', 'pickup_pincode', 'requested_date']
     for field in required:
         if not data.get(field):
             return jsonify({'error': f'{field} is required'}), 400
-    
-    # Parse date and time
-    requested_date = datetime.strptime(data.get('requested_date'), '%Y-%m-%d')
+
+    requested_date_str = data.get('requested_date')
+    try:
+        requested_date = datetime.strptime(requested_date_str, '%Y-%m-%d')
+    except (TypeError, ValueError):
+        return jsonify({'error': 'Invalid requested_date format, use YYYY-MM-DD'}), 400
+
     time_slot = data.get('requested_time_slot', 'MORNING')  # MORNING, AFTERNOON, EVENING
     
     # Set time based on slot

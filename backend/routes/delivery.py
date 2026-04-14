@@ -77,7 +77,12 @@ def create_delivery_attempt():
     }
     """
     driver_id = get_jwt_identity()
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
+
+    required_fields = ['shipment_id', 'status', 'latitude', 'longitude']
+    for field in required_fields:
+        if not data.get(field):
+            return jsonify({'error': f'{field} is required'}), 400
 
     shipment = Shipment.query.get(data.get('shipment_id'))
     if not shipment:
@@ -101,7 +106,10 @@ def create_delivery_attempt():
     )
 
     if data.get('rescheduled_date'):
-        attempt.rescheduled_date = datetime.fromisoformat(data['rescheduled_date'])
+        try:
+            attempt.rescheduled_date = datetime.fromisoformat(data['rescheduled_date'])
+        except ValueError:
+            return jsonify({'error': 'Invalid rescheduled_date format, use YYYY-MM-DD'}), 400
 
     db.session.add(attempt)
 
@@ -208,7 +216,10 @@ def submit_delivery_feedback():
     if user.role != 'customer':
         return jsonify({'error': 'Only customers can submit feedback'}), 403
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
+
+    if not data.get('shipment_id'):
+        return jsonify({'error': 'shipment_id is required'}), 400
 
     shipment = Shipment.query.get(data.get('shipment_id'))
     if not shipment:
@@ -284,7 +295,7 @@ def report_delivery_exception():
     user_id = get_jwt_identity()
     user = User.query.get(user_id)
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     shipment = Shipment.query.get(data.get('shipment_id'))
 
     if not shipment:
@@ -356,7 +367,7 @@ def set_delivery_preferences():
     if user.role != 'customer':
         return jsonify({'error': 'Only customers can set preferences'}), 403
 
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     shipment = Shipment.query.get(data.get('shipment_id'))
 
     if not shipment:

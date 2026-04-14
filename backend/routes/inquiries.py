@@ -8,7 +8,7 @@ inquiries_bp = Blueprint('inquiries', __name__)
 
 @inquiries_bp.route('/', methods=['POST'])
 def create_inquiry():
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     required_fields = ['name', 'email', 'message', 'page_source']
     for field in required_fields:

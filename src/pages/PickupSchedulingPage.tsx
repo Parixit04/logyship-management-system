@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, MapPin, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 interface PickupRequest {
   id: string;
   address: string;
@@ -50,7 +52,7 @@ const PickupSchedulingPage: React.FC = () => {
   const fetchMyPickups = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/pickup/my-pickups', {
+      const response = await fetch(`${API_URL}/api/pickup/my-pickups`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('logyship_token') || ''}`
         }
@@ -82,7 +84,7 @@ const PickupSchedulingPage: React.FC = () => {
 
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/pickup/request-pickup', {
+      const response = await fetch(`${API_URL}/api/pickup/request-pickup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -123,7 +125,7 @@ const PickupSchedulingPage: React.FC = () => {
     if (!window.confirm('Are you sure you want to cancel this pickup?')) return;
 
     try {
-      const response = await fetch(`http://localhost:5000/api/pickup/pickups/${pickupId}/cancel`, {
+      const response = await fetch(`${API_URL}/api/pickup/pickups/${pickupId}/cancel`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('logyship_token') || ''}`

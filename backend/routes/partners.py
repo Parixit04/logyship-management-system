@@ -13,7 +13,7 @@ partners_bp = Blueprint('partners', __name__)
 @partners_bp.route('/', methods=['POST'])
 def register_partner():
     """Submit a new partner registration form"""
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     required_fields = ['firstName', 'lastName', 'email', 'phone', 'companyName', 'fleetSize', 'operatingCities']
     for field in required_fields:

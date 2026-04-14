@@ -20,6 +20,7 @@ from utils.notifications import (
     SENDGRID_API_KEY, SENDGRID_FROM_EMAIL,
     TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER
 )
+from utils.validators import validate_shipment_data
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail
 from twilio.rest import Client
@@ -105,20 +106,21 @@ def create_shipment():
     user_id = get_jwt_identity()
     user = User.query.get(user_id)
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Validation
-    print("=== NEW SHIPMENT REQUEST ===")
-    print("Headers:", request.headers)
-    print("Payload:", data)
-    
-    required_fields = ['origin', 'destination', 'cargo_type']
-    for field in required_fields:
-        if not data.get(field):
-            return jsonify({'error': f'{field} is required'}), 400
+    validation = validate_shipment_data(data, require_required=True)
+    if not validation['valid']:
+        return jsonify({'error': 'Validation failed', 'errors': validation['errors']}), 400
     
     # Create shipment
     tracking_number = generate_tracking_number()
+    try:
+        expected_arrival = datetime.fromisoformat(data['expected_arrival']) if data.get('expected_arrival') else None
+        expected_departure = datetime.fromisoformat(data['expected_departure']) if data.get('expected_departure') else None
+    except ValueError:
+        return jsonify({'error': 'Invalid date format for expected arrival or departure'}), 400
+
     shipment = Shipment(
         tracking_number=tracking_number,
         shipment_type=data.get('shipment_type', 'inbound'),
@@ -133,8 +135,8 @@ def create_shipment():
         volume_cbm=data.get('volume_cbm'),
         packages_count=data.get('packages_count', 1),
         priority=data.get('priority', 'normal'),
-        expected_arrival=datetime.fromisoformat(data['expected_arrival']) if data.get('expected_arrival') else None,
-        expected_departure=datetime.fromisoformat(data['expected_departure']) if data.get('expected_departure') else None,
+        expected_arrival=expected_arrival,
+        expected_departure=expected_departure,
         customer_id=data.get('customer_id', user_id),
         truck_id=data.get('truck_id'),
         customer_reference=data.get('customer_reference'),
@@ -222,7 +224,12 @@ def update_shipment(shipment_id):
     if user.role == 'customer' and shipment.customer_id != user_id:
         return jsonify({'error': 'Access denied'}), 403
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
+    
+    # Validation for editable shipment fields
+    validation = validate_shipment_data(data, require_required=False)
+    if not validation['valid']:
+        return jsonify({'error': 'Validation failed', 'errors': validation['errors']}), 400
     
     # Update fields
     updatable_fields = [
@@ -236,10 +243,13 @@ def update_shipment(shipment_id):
             setattr(shipment, field, data[field])
     
     # Update dates
-    if data.get('expected_arrival'):
-        shipment.expected_arrival = datetime.fromisoformat(data['expected_arrival'])
-    if data.get('expected_departure'):
-        shipment.expected_departure = datetime.fromisoformat(data['expected_departure'])
+    try:
+        if data.get('expected_arrival'):
+            shipment.expected_arrival = datetime.fromisoformat(data['expected_arrival'])
+        if data.get('expected_departure'):
+            shipment.expected_departure = datetime.fromisoformat(data['expected_departure'])
+    except ValueError:
+        return jsonify({'error': 'Invalid date format for expected arrival or departure'}), 400
     
     # Update status (manager/admin only)
     if data.get('status') and user.is_manager():
@@ -276,7 +286,7 @@ def assign_truck(shipment_id):
     if not shipment:
         return jsonify({'error': 'Shipment not found'}), 404
         
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     truck_id = data.get('truck_id')
     
     if not truck_id:
@@ -354,7 +364,7 @@ def update_status(shipment_id):
     if not shipment:
         return jsonify({'error': 'Shipment not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     new_status = data.get('status')
     
     if not new_status:

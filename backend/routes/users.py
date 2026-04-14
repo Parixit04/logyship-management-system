@@ -72,7 +72,7 @@ def update_user(user_id):
     if not user:
         return jsonify({'error': 'User not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Update fields
     updatable_fields = [

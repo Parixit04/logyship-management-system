@@ -6,4 +6,4 @@ from flask_socketio import SocketIO
 db = SQLAlchemy()
 jwt = JWTManager()
 migrate = Migrate()
-socketio = SocketIO(cors_allowed_origins=["http://localhost:5173", "http://localhost:3000"])
+socketio = SocketIO(cors_allowed_origins="*")

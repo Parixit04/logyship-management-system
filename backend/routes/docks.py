@@ -60,7 +60,7 @@ def create_dock():
     if user.role not in ['admin', 'manager', 'driver']:
         return jsonify({'error': 'Admin, manager, or driver access required'}), 403
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Validation
     if not data.get('dock_number') or not data.get('name'):
@@ -112,7 +112,7 @@ def update_dock(dock_id):
     if not dock:
         return jsonify({'error': 'Dock not found'}), 404
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Update fields
     updatable_fields = [
@@ -231,7 +231,7 @@ def create_schedule():
     """Create new dock schedule"""
     user_id = get_jwt_identity()
     
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     # Validation
     required_fields = ['dock_id', 'start_time', 'end_time']
@@ -374,7 +374,7 @@ def cancel_schedule(schedule_id):
     if not schedule:
         return jsonify({'error': 'Schedule not found'}), 404
     
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {} or {}
     schedule.cancel(data.get('reason'))
     
     db.session.commit()
@@ -489,7 +489,7 @@ def get_available_slots():
 def book_slot():
     """Book a dock slot"""
     user_id = get_jwt_identity()
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     
     required_fields = ['dock_id', 'booking_date', 'booking_time', 'booking_type']
     if not all(k in data for k in required_fields):
